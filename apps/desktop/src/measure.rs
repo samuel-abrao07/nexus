@@ -172,3 +172,72 @@ pub fn finish() {
         write(metrics);
     }
 }
+
+/// How many times the window's views draw during one streamed reply: a cheap count, on in a debug build and while
+/// measuring. A send starts a count ([`renders::reply_started`]); the frame after the one that draws its answer logs
+/// it at info level ("renders: one streamed reply ..."). GPUI draws every view above a changed one, so `Workspace`
+/// draws on every frame; the counts of the cached panes say whether a frame reused them.
+pub mod renders {
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+
+    static COUNTING: AtomicBool = AtomicBool::new(false);
+    static WORKSPACE: AtomicU64 = AtomicU64::new(0);
+    static CHAT: AtomicU64 = AtomicU64::new(0);
+    static SIDEBAR: AtomicU64 = AtomicU64::new(0);
+    static MAIN: AtomicU64 = AtomicU64::new(0);
+
+    fn enabled() -> bool {
+        cfg!(debug_assertions) || super::on()
+    }
+
+    fn count(counter: &AtomicU64) {
+        if COUNTING.load(Ordering::Relaxed) {
+            counter.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    /// `Workspace::render` ran.
+    pub fn workspace() {
+        count(&WORKSPACE);
+    }
+
+    /// The chat's transcript drew.
+    pub fn chat() {
+        count(&CHAT);
+    }
+
+    /// The sidebar's pane drew.
+    pub fn sidebar() {
+        count(&SIDEBAR);
+    }
+
+    /// The main area's pane drew.
+    pub fn main() {
+        count(&MAIN);
+    }
+
+    /// A message was sent: count from zero.
+    pub fn reply_started() {
+        if enabled() {
+            WORKSPACE.store(0, Ordering::Relaxed);
+            CHAT.store(0, Ordering::Relaxed);
+            SIDEBAR.store(0, Ordering::Relaxed);
+            MAIN.store(0, Ordering::Relaxed);
+            COUNTING.store(true, Ordering::Relaxed);
+        }
+    }
+
+    /// The reply is drawn: log the counts and stop counting.
+    pub fn reply_ended() {
+        if COUNTING.swap(false, Ordering::Relaxed) {
+            log::info!(
+                "renders: one streamed reply drew Workspace {} times, the chat transcript {}, the main area {} and the \
+                 sidebar {}",
+                WORKSPACE.load(Ordering::Relaxed),
+                CHAT.load(Ordering::Relaxed),
+                MAIN.load(Ordering::Relaxed),
+                SIDEBAR.load(Ordering::Relaxed)
+            );
+        }
+    }
+}

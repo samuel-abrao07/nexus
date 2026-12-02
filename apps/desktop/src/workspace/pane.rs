@@ -138,22 +138,29 @@ impl Render for Pane {
             let palette = Palette::for_choice(workspace.theme, window.appearance());
             match region {
                 Region::Sidebar => {
+                    crate::measure::renders::sidebar();
                     // The marks the sidebar shows now replace the ones it showed when it last drew.
                     workspace.sidebar.marks.clear();
                     workspace.render_sidebar_panel(palette, window, cx).into_any_element()
                 }
                 // A row the size of the pane, so a view that grows with `flex_1` fills it.
-                Region::Center => div()
-                    .flex()
-                    .size_full()
-                    .child(workspace.render_center(palette, window, cx))
-                    .into_any_element(),
+                Region::Center => {
+                    crate::measure::renders::main();
+                    div()
+                        .flex()
+                        .size_full()
+                        .child(workspace.render_center(palette, window, cx))
+                        .into_any_element()
+                }
                 // A column the size of the pane, so the transcript's `flex_1` fills it.
-                Region::ChatTranscript => v_flex()
-                    .size_full()
-                    .child(workspace.render_chat_scroll(palette, cx))
-                    .child(redraw_when_followed(&workspace.chat_list.list))
-                    .into_any_element(),
+                Region::ChatTranscript => {
+                    crate::measure::renders::chat();
+                    v_flex()
+                        .size_full()
+                        .child(workspace.render_chat_scroll(palette, cx))
+                        .child(redraw_when_followed(&workspace.chat_list.list))
+                        .into_any_element()
+                }
                 Region::CodeTranscript => match &workspace.view {
                     View::Code(view) => v_flex()
                         .size_full()

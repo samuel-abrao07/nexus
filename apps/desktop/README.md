@@ -272,6 +272,12 @@ On macOS, measure the `dist` package (`packaging/package.sh`): the bare release 
 page never opens.
 Set `NEXUS_WEB_TRACE=1` when collecting embedded-page frame traces.
 
+A debug build, and a measuring one, also counts how many times each part of the window draws while a chat answer
+streams (`measure::renders`). After the answer it logs one line such as
+`renders: one streamed reply drew Workspace 7 times, the chat transcript 7, the main area 7 and the sidebar 7`.
+GPUI draws every view above a changed one, so `Workspace` draws on every frame. The sidebar and the transcript are
+cached panes (`workspace/pane.rs`): their counts say whether a frame reused them.
+
 ## Package it
 
 Package a build with CEF, from this folder:
